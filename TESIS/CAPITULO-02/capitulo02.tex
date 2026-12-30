@@ -1,0 +1,376 @@
+% !TEX root = ../../tesis.tex
+% ----------------------------------------------------------
+% CAPÍTULO II: MARCO TEÓRICO
+% El título del capítulo lo pone la plantilla (tesisFICA.sty).
+% Citas: \cite{clave}. Las claves están en referencias.bib
+% ----------------------------------------------------------
+
+\section{Antecedentes}
+\label{sec:antecedentes}
+
+% PENDIENTE: este punto se redacta después, con el profesor.
+% No borrar la línea \section{Antecedentes}: mantiene la numeración.
+
+
+\section{Modelos de Aprendizaje Automático para la Predicción de Requerimientos de Agua de Riego (IWR)}
+\label{sec:modelos}
+
+Un modelo de aprendizaje automático (\textit{Machine Learning}, ML) es un algoritmo que aprende a partir de datos históricos, sin que haga falta programar una por una las ecuaciones del proceso que se estudia. En agricultura se usa para estimar cuánta agua necesita un cultivo y, con esa información, decidir cuánto y cuándo regar \cite{umutoni2024,mokhtar2023}.
+
+En esta investigación, el modelo recibe como entrada variables del clima (temperatura máxima y mínima, humedad relativa, viento y precipitación), del cultivo (coeficiente basal $K_{cb}$) y del suelo (coeficiente de evaporación y fracciones de superficie mojada), y entrega el requerimiento de agua de riego, conocido como IWR por sus siglas en inglés. El método FAO-56 llega a ese valor con una ecuación fija \cite{allen1998}. Un modelo de ML, en cambio, ajusta sus parámetros con los datos que se le entregan, de modo que puede entrenarse con registros de la Granja Yuyucocha.
+
+La ventaja se nota cuando faltan datos. La ecuación de Penman-Monteith exige varias variables que muchas estaciones no registran, y hay trabajos que han obtenido estimaciones útiles con un número reducido de ellas \cite{shaloo2024,rajput2023}. También se ha comparado el ML con la estadística tradicional: con datos de 32 estaciones de Egipto, una red neuronal alcanzó un $R^2$ de 0,99, frente a 0,95 de la regresión por pasos \cite{abdelfattah2023}.
+
+De los algoritmos revisados se tomaron cuatro como candidatos: Random Forest, SVR, XGBoost y LSTM. En el capítulo de metodología se define cuáles se entrenan, y con los resultados se identifica el de mayor precisión, como plantea el tercer objetivo específico.
+
+\subsection{Bosque aleatorio (Random Forest)}
+
+Random Forest (RF) es un conjunto de árboles de decisión entrenados con muestras distintas de los mismos datos. Se aplica a problemas de regresión y clasificación, y además permite conocer qué variables pesan más en el resultado \cite{chang2025}. Cuando se predice un número, como el IWR, la respuesta es el promedio de todos los árboles:
+
+\begin{equation}
+\hat{y} = \frac{1}{B}\sum_{b=1}^{B} T_b(\mathbf{x})
+\label{eq:rf}
+\end{equation}
+
+\noindent donde $B$ es el número de árboles y $T_b(\mathbf{x})$ es la predicción del árbol $b$ para el vector de entrada $\mathbf{x}$.
+
+Satpathi et al. \cite{satpathi2024} lo encontraron el más robusto para estimar la evapotranspiración del cultivo con pocas variables, con un $R^2$ de 0,99 en calibración y 0,84 en validación. Farag \cite{farag2025} llegó a una conclusión parecida al compararlo con un árbol de decisión y con $K$ vecinos más cercanos. Amato et al. \cite{amato2026} lo usaron como parte de un método para obtener el $K_c$ real en campos sin sensores.
+
+El punto débil de RF es el sobreajuste. En un sistema de riego de arroz en Malasia, su $R^2$ pasó de 0,991 en entrenamiento a 0,931 en prueba \cite{nasir2025}. La caída no es grave, pero muestra que un buen resultado en entrenamiento no garantiza el mismo desempeño con datos nuevos.
+
+\subsection{Regresión por vectores de soporte (SVR)}
+
+La regresión por vectores de soporte (SVR) busca una función que deje la mayor parte de los datos dentro de un margen de error $\varepsilon$. Mediante una función núcleo (\textit{kernel}) puede representar relaciones no lineales, y suele generalizar bien \cite{chang2025}. Su forma es:
+
+\begin{equation}
+f(\mathbf{x}) = \sum_{i=1}^{n} (\alpha_i - \alpha_i^{*})\, K(\mathbf{x}_i,\mathbf{x}) + b
+\label{eq:svr}
+\end{equation}
+
+\noindent donde $\alpha_i$ y $\alpha_i^{*}$ son los multiplicadores de Lagrange, $K$ es la función núcleo y $b$ es el sesgo.
+
+En el mismo estudio de arroz, SVR predijo el requerimiento de riego con un $R^2$ de 0,988 en prueba, por encima de RF, usando solo lluvia, temperatura, humedad relativa y viento \cite{nasir2025}. En vainita ocurrió lo contrario: fue el menos exacto de los seis modelos comparados \cite{mokhtar2023}. A esa variación entre casos se suma un costo computacional que, según Chang et al. \cite{chang2025}, puede superar el doble del que requiere XGBoost.
+
+\subsection{Potenciación de gradiente extrema (XGBoost)}
+
+XGBoost también trabaja con árboles de decisión, pero los construye uno tras otro, y cada árbol corrige los errores que dejaron los anteriores. Se utiliza sobre todo con datos organizados en tablas y permite cálculos en paralelo, lo que reduce el tiempo de entrenamiento \cite{chang2025}. Durante el proceso minimiza la función:
+
+\begin{equation}
+\mathcal{L} = \sum_{i=1}^{n} l(y_i,\hat{y}_i) + \sum_{k=1}^{K} \Omega(f_k)
+\label{eq:xgb}
+\end{equation}
+
+\noindent donde $l$ mide el error de cada predicción, $f_k$ es el árbol $k$ y $\Omega$ penaliza los árboles demasiado complejos para limitar el sobreajuste.
+
+Hamdaoui et al. \cite{hamdaoui2026} lo compararon con SVR y RF en el oriente de Marruecos. Con radiación, temperatura máxima y humedad relativa como únicas entradas, XGBoost logró un $R^2$ de 0,976 y el mejor equilibrio entre exactitud y costo de cálculo. Rajput et al. \cite{rajput2023} lo recomiendan para climas semiáridos, aunque aclaran que con solo temperatura fue superado en la etapa de prueba por la regresión isotónica. En palma datilera quedó en segundo lugar, detrás de LSTM y por delante de SVR y de la regresión lineal \cite{mohammed2023}.
+
+\subsection{Memoria a largo y corto plazo (LSTM)}
+
+LSTM es una red neuronal recurrente diseñada para series de tiempo. Tiene una celda de memoria y un grupo de compuertas que deciden qué información conservar y cuál descartar, por lo que resulta adecuada cuando el valor de hoy depende de lo ocurrido en días anteriores \cite{chang2025}. La memoria se actualiza así:
+
+\begin{equation}
+c_t = f_t \odot c_{t-1} + i_t \odot \tilde{c}_t
+\label{eq:lstm}
+\end{equation}
+
+\noindent donde $c_t$ es el estado de la celda, $f_t$ la compuerta de olvido, $i_t$ la compuerta de entrada, $\tilde{c}_t$ el estado candidato y $\odot$ el producto elemento a elemento.
+
+Con cinco años de datos de campo en palma datilera, Mohammed et al. \cite{mohammed2023} obtuvieron valores de $R^2$ entre 0,90 y 0,92 en validación. En maíz, un LSTM optimizado estimó la evapotranspiración de referencia con un $R^2$ de 0,953 \cite{zhao2024}. Srivastava et al. \cite{srivastava2024} lo emplearon para simular la humedad del suelo, el área foliar y la evapotranspiración, y a partir de ellas calcularon un rango diario de riego. En un viñedo de Estados Unidos, un LSTM con 19 variables tuvo un error cuadrático medio de 0,37, frente a 1,29 de una regresión lineal que usaba solo tres \cite{stojanova2025}.
+
+Su mayor inconveniente es la cantidad de datos que necesita. A eso se añaden un entrenamiento más exigente y resultados difíciles de interpretar \cite{chang2025}, algo que pesa en un cultivo de ciclo tan corto como el rábano.
+
+\subsection{Comparación de los modelos candidatos}
+
+En la Tabla~\ref{tab:modelos} se reúnen los puntos a favor y en contra de cada modelo. Los valores de $R^2$ corresponden a cultivos, climas y variables distintos. Dan una idea de lo que cada algoritmo puede lograr, pero no permiten ordenarlos del mejor al peor.
+
+\begin{table}[H]
+\caption{\textit{Comparación de los modelos candidatos para la predicción del IWR}}
+\label{tab:modelos}
+\footnotesize
+\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight}X>{\RaggedRight}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+\textbf{Modelo} & \textbf{A favor} & \textbf{En contra} & \textbf{Resultado publicado} \\
+\midrule
+RF & Funciona con pocas variables e indica cuáles pesan más & Tendencia al sobreajuste & $R^2 = 0{,}84$ en validación, ETc \cite{satpathi2024} \\ \addlinespace
+SVR & Generaliza bien & Costo de cálculo alto y resultados variables según el cultivo & $R^2 = 0{,}988$ en prueba, riego de arroz \cite{nasir2025} \\ \addlinespace
+XGBoost & Rápido y exacto con datos limitados & Varios hiperparámetros por ajustar & $R^2 = 0{,}976$, ETo \cite{hamdaoui2026} \\ \addlinespace
+LSTM & Aprovecha la secuencia de los días & Requiere muchos datos y es difícil de interpretar & $R^2$ de 0,90 a 0,92 en validación, agua de riego \cite{mohammed2023} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+También cuenta el entorno de trabajo. Esta investigación se delimitó a MATLAB, que dispone de funciones para entrenar RF, SVR y redes LSTM. Para la potenciación de gradiente ofrece LSBoost, un algoritmo de la misma familia que XGBoost \cite{mathworks2024}.
+
+Hay propuestas más recientes, como las redes BiLSTM-CNN con atención \cite{yan2024}, los modelos de tipo Transformer \cite{gonzalezperea2024,pan2025} y los ensambles por apilamiento \cite{nawaz2024}. Sus errores son bajos, pero su complejidad excede lo que se necesita en este trabajo y por eso no se incluyeron entre los candidatos.
+
+
+\section{Parámetros Agrometeorológicos relevantes para la Predicción de IWR}
+\label{sec:parametros}
+
+Los parámetros agrometeorológicos son las variables del clima, del cultivo y del suelo que influyen en el agua que pierde una parcela. Con ellos se calcula la demanda hídrica y se alimentan los modelos que predicen el IWR \cite{allen1998,mokhtar2023}. En esta investigación se consideraron nueve: cinco del clima ($T_{max}$, $T_{min}$, $RH$, $WS$ y $P$), una del cultivo ($K_{cb}$) y tres del suelo ($K_e$, $F_w$ y $F_{ew}$).
+
+Las variables del clima no pesan todas lo mismo, y los estudios no siempre coinciden. La revisión de Chang et al. \cite{chang2025} pone a la temperatura en primer lugar, seguida de la humedad relativa, el viento y la radiación. Zhao et al. \cite{zhao2024} encontraron otro orden en maíz: la radiación tuvo la correlación más alta con la evapotranspiración de referencia (0,903), después la temperatura (0,716) y luego la humedad del aire (0,533). Como el resultado depende del clima de cada zona, el peso de cada variable tendrá que comprobarse con los datos de Yuyucocha.
+
+\subsection{Temperatura del aire}
+
+La temperatura del aire indica qué tan caliente está la atmósfera y se registra como máxima ($T_{max}$), mínima ($T_{min}$) y media diaria, en $^{\circ}$C. Interesa para el riego porque el aire caliente admite más vapor de agua, de manera que en los días cálidos el cultivo pierde más y hay que reponer más \cite{allen1998}. Es, además, el dato más fácil de conseguir. Con solo temperatura, los modelos de aprendizaje profundo han llegado a un $R^2$ de 0,81 \cite{chang2025}, un resultado aceptable cuando no hay otra información.
+
+\subsection{Radiación solar}
+
+La radiación solar es la energía del sol que llega a la superficie, medida en MJ\,m$^{-2}$\,día$^{-1}$. De ella proviene la mayor parte de la energía que convierte el agua líquida en vapor, por lo que permite estimar cuánta agua puede evaporarse en un día \cite{allen1998}. En los tres modelos que probaron Hamdaoui et al. \cite{hamdaoui2026}, la radiación neta fue la variable con mayor aporte. Ahmadi et al. \cite{ahmadi2024} propusieron incluso un método que estima la evapotranspiración de referencia a partir de la radiación solar, sin medir las demás variables del día.
+
+La radiación no está entre las nueve variables de entrada, porque es una de las que más faltan en las estaciones de la zona. Sigue siendo necesaria para calcular la ETo de referencia con la ecuación de Penman-Monteith, y puede tomarse de una base de datos en línea.
+
+\subsection{Humedad relativa}
+
+La humedad relativa ($RH$) expresa, en porcentaje, cuánto vapor de agua tiene el aire en relación con el máximo que podría contener a esa temperatura. Se usa para calcular el déficit de presión de vapor, que es la fuerza que saca el agua del suelo y de las hojas \cite{allen1998}. Mientras más húmedo está el aire, menos agua pierde el cultivo. Mohammed et al. \cite{mohammed2023} lo confirmaron con correlaciones negativas, entre $-0{,}34$ y $-0{,}75$, entre la humedad relativa y los requerimientos de agua y energía del riego.
+
+\subsection{Velocidad del viento}
+
+La velocidad del viento ($WS$) se mide por convención a 2~m de altura, en m\,s$^{-1}$. Importa porque el viento retira el aire húmedo que rodea a la planta y trae aire más seco, lo que mantiene activa la evapotranspiración \cite{allen1998}. Su efecto cambia mucho de un lugar a otro. Crece en las zonas áridas \cite{chang2025}, pero en el oriente de Marruecos fue una de las variables con menor aporte \cite{hamdaoui2026}. En vainita formó parte del escenario con mejores resultados, junto con la humedad relativa, el coeficiente basal del cultivo y la evaporación del suelo \cite{mokhtar2023}.
+
+\subsection{Precipitación}
+
+La precipitación ($P$) es la lluvia que recibe el terreno, en milímetros. Permite saber qué parte del agua que necesita el cultivo ya la cubrió la lluvia y cuánto falta por regar \cite{allen1998}. Su relación con la evapotranspiración de referencia puede ser casi nula, de 0,03 en el trabajo de Zhao et al. \cite{zhao2024}. Aun así no puede dejarse fuera, porque se resta de forma directa al calcular el IWR.
+
+\subsection{Coeficiente basal del cultivo (Kcb)}
+
+El coeficiente basal ($K_{cb}$) representa el agua que consume la planta por transpiración cuando la superficie del suelo está seca, pero las raíces tienen humedad suficiente. Permite separar lo que gasta el cultivo de lo que se evapora del suelo \cite{allen1998}. En vainita, el $K_{cb}$ formó parte de los dos escenarios con mejores resultados \cite{mokhtar2023}.
+
+\subsection{Parámetros del suelo (Ke, Fw y Few)}
+
+Los parámetros del suelo describen cuánta agua se evapora directamente del terreno, sin pasar por la planta. Son importantes en cultivos pequeños y de ciclo corto, porque buena parte del suelo queda descubierta. Se consideran tres \cite{allen1998}:
+
+\begin{itemize}
+\item \textbf{Coeficiente de evaporación del suelo ($K_e$):} es alto después de un riego o una lluvia y baja casi a cero cuando la superficie se seca.
+\item \textbf{Fracción de superficie mojada ($F_w$):} es la parte del terreno que humedece el riego. Depende del sistema: va de 0,3 a 0,4 en goteo y llega a 1,0 en aspersión.
+\item \textbf{Fracción de superficie mojada y expuesta ($F_{ew}$):} es la parte que está mojada y, además, recibe el sol sin la sombra del cultivo. De ella sale la mayor parte de la evaporación.
+\end{itemize}
+
+La última se obtiene a partir de $F_w$ y de la fracción de suelo cubierta por el cultivo, $f_c$:
+
+\begin{equation}
+F_{ew} = \min\,(1 - f_c,\; F_w)
+\label{eq:few}
+\end{equation}
+
+\subsection{Fuentes de datos agrometeorológicos}
+
+Las fuentes de datos son los lugares de donde se obtienen estas variables, y de su calidad depende el historial con el que se entrena el modelo. Las más comunes son las estaciones meteorológicas y los sensores instalados en el campo \cite{nawaz2024,katimbo2023}. Si la estación local tiene vacíos, se puede acudir a bases de datos en línea. Hamdaoui et al. \cite{hamdaoui2026} completaron sus registros con NASA POWER, y Amato et al. \cite{amato2026} trabajaron con ERA5-Land.
+
+
+\section{Conceptos Clave en la Predicción de Requerimientos de Agua de Riego (IWR)}
+\label{sec:conceptos}
+
+En este apartado se definen las magnitudes que conectan el clima con la cantidad de agua que debe recibir el cultivo. Conocerlas ayuda a entender cómo se obtiene la variable que el modelo va a predecir y a leer sus resultados en términos de riego.
+
+\subsection{Evapotranspiración de referencia (ETo)}
+
+La evapotranspiración de referencia (ETo) es el agua que pierde una superficie de pasto sana, uniforme y bien regada. Se usa como medida de la demanda de la atmósfera, porque no depende del cultivo que se vaya a sembrar \cite{allen1998}. El método de referencia para calcularla es la ecuación FAO-56 Penman-Monteith:
+
+\begin{equation}
+ET_o = \frac{0{,}408\,\Delta\,(R_n - G) + \gamma\,\displaystyle\frac{900}{T+273}\,u_2\,(e_s - e_a)}{\Delta + \gamma\,(1 + 0{,}34\,u_2)}
+\label{eq:eto}
+\end{equation}
+
+\noindent donde $ET_o$ se expresa en mm\,día$^{-1}$; $R_n$ es la radiación neta y $G$ el flujo de calor del suelo, ambos en MJ\,m$^{-2}$\,día$^{-1}$; $T$ es la temperatura media diaria ($^{\circ}$C); $u_2$, la velocidad del viento a 2~m (m\,s$^{-1}$), que en la base de datos se identifica como $WS$; $e_s - e_a$, el déficit de presión de vapor (kPa); $\Delta$, la pendiente de la curva de presión de vapor, y $\gamma$, la constante psicrométrica, estas dos en kPa\,$^{\circ}$C$^{-1}$.
+
+Buena parte de los trabajos con ML intenta reproducir esta ecuación con menos datos. Youssef et al. \cite{youssef2024} obtuvieron un $R^2$ de 0,99 al comparar sus predicciones con los valores de Penman-Monteith. Rajput et al. \cite{rajput2024} evaluaron técnicas de regresión y de ML para la misma tarea, y Guo et al. \cite{guo2024} la pronosticaron a siete días, con una precisión que disminuye en el último.
+
+\subsection{Coeficiente de cultivo (Kc)}
+
+El coeficiente de cultivo ($K_c$) es un número sin unidades que compara el consumo de agua de un cultivo con el del pasto de referencia. Con él se adapta la ETo a la planta que se está regando y a su etapa de crecimiento \cite{allen1998}. FAO-56 lo presenta de dos maneras: como un valor único, o dividido en una parte que corresponde a la planta y otra que corresponde al suelo:
+
+\begin{equation}
+K_c = K_{cb} + K_e
+\label{eq:kdual}
+\end{equation}
+
+En esta investigación se usa la segunda forma, porque $K_{cb}$ y $K_e$ son variables de entrada de los modelos. En la Tabla~\ref{tab:kc} constan los valores que FAO-56 asigna al rábano.
+
+\begin{table}[H]
+\caption{\textit{Duración de las etapas y coeficientes de cultivo del rábano}}
+\label{tab:kc}
+\footnotesize
+\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}X>{\centering}X>{\centering}X>{\centering\arraybackslash}X@{}}
+\toprule
+\textbf{Etapa} & \textbf{Duración (días)} & $\boldsymbol{K_c}$ & $\boldsymbol{K_{cb}}$ \\
+\midrule
+Inicial & 5 & 0,70 & 0,15 \\
+Desarrollo & 10 & 0,70 a 0,90 & 0,15 a 0,85 \\
+Media & 15 & 0,90 & 0,85 \\
+Final & 5 & 0,90 a 0,85 & 0,85 a 0,75 \\
+\midrule
+Ciclo completo & 35 & & \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\textit{Nota.} Valores de FAO-56 \cite{allen1998} para siembra de primavera en clima mediterráneo. En la etapa inicial se usan los del grupo de hortalizas pequeñas.
+\end{table}
+
+Son valores generales. El ciclo de FAO-56 suma 35 días, mientras que en Imbabura el rábano se cosecha entre los 20 y los 30, así que la duración de cada etapa debe ajustarse a la zona. Pagano et al. \cite{pagano2025} mostraron en huertos de cítricos que la evolución del $K_c$ también puede obtenerse con ML, sin imágenes satelitales.
+
+\subsection{Evapotranspiración del cultivo (ETc)}
+
+La evapotranspiración del cultivo (ETc) suma el agua que se evapora del suelo y la que transpiran las plantas. Indica cuánta agua hay que reponer para que el cultivo crezca sin estrés \cite{allen1998}. Se calcula multiplicando los dos términos anteriores:
+
+\begin{equation}
+ET_c = K_c \cdot ET_o = (K_{cb} + K_e)\, ET_o
+\label{eq:etc}
+\end{equation}
+
+Zhao et al. \cite{zhao2024} aplicaron en maíz la forma de coeficiente único. Obtuvieron el $K_c$ con fotografías del cultivo y la ETo con ML, y al comparar el resultado con mediciones de lisímetro alcanzaron un $R^2$ de 0,918.
+
+\subsection{Precipitación efectiva (Pe)}
+
+La precipitación efectiva (Pe) es la parte de la lluvia que se queda en la zona de las raíces y que la planta alcanza a usar. El resto se pierde por escorrentía o se filtra a mayor profundidad. Tomarla en cuenta evita aplicar un riego que la lluvia ya cubrió.
+
+\subsection{Requerimiento de agua de riego (IWR)}
+
+El requerimiento de agua de riego (IWR) es el agua que hay que aplicar para completar lo que la lluvia no aportó. Con este valor se define la lámina de riego, y es la variable que se busca predecir en esta investigación. En su forma básica es la diferencia entre la evapotranspiración del cultivo y la precipitación efectiva \cite{allen1998}:
+
+\begin{equation}
+IWR = \max\,(ET_c - P_e,\; 0)
+\label{eq:iwr}
+\end{equation}
+
+\noindent con todos los términos en mm\,día$^{-1}$. El valor mínimo es cero, porque en un día en que la lluvia cubre la demanda no hace falta regar. Ningún sistema de riego es perfecto, así que el volumen que se aplica debe corregirse con la eficiencia $E_a$, expresada entre 0 y 1:
+
+\begin{equation}
+IWR_{b} = \frac{IWR}{E_a}
+\label{eq:iwrb}
+\end{equation}
+
+\noindent donde $IWR_b$ es el requerimiento bruto.
+
+\subsection{Humedad del suelo}
+
+La humedad del suelo es el agua retenida en la zona de las raíces. Muestra cuánta agua tiene la planta a su alcance y ayuda a decidir en qué momento regar. Puede medirse con sensores, y también hay modelos de aprendizaje profundo que la pronostican \cite{wang2024,li2024redf}.
+
+\subsection{Respuesta del rábano al riego}
+
+La respuesta al riego es la forma en que el cultivo reacciona a la cantidad de agua que recibe, y de ella depende cuánto vale la pena afinar la predicción del IWR. En el rábano esa reacción es marcada. Li et al. \cite{li2024rabano} compararon, en macetas, plantas de rábano cereza con humedad estable y con humedad fluctuante. Con la humedad estable, el rendimiento aumentó entre 34,6\,\% y 94,1\,\%, y la eficiencia en el uso del agua, entre 45,9\,\% y 74,2\,\%.
+
+Alsadon et al. \cite{alsadon2024} probaron láminas del 40\,\% al 100\,\% de la evapotranspiración. Al agregar compost en dosis de 75\,\% o 100\,\%, el riego al 80\,\% ahorró un 20\,\% de agua y mantuvo la producción.
+
+Los dos estudios de rábano que se revisaron son agronómicos y no usan ML, mientras que los trabajos que predicen el riego con ML tratan otros cultivos, como arroz, vainita, maíz o palma datilera. En la literatura consultada no se encontró ninguno que una ambos temas, y ese es el espacio que ocupa esta investigación.
+
+
+\section{Estructuración de Bases de Datos y Diseño de Escenarios de Entrada}
+\label{sec:escenarios}
+
+Estructurar la base de datos es reunir los registros, limpiarlos y ordenarlos para que el modelo pueda leerlos. Diseñar escenarios de entrada es decidir con qué combinaciones de variables se va a entrenar. Lo primero cuida la calidad de los datos y lo segundo permite averiguar cuántas variables hacen falta en realidad para predecir bien \cite{mokhtar2023,chang2025}.
+
+\subsection{Estructura de la base de datos}
+
+La base de datos es una tabla en la que cada fila corresponde a un día y cada columna a una variable. Ese orden facilita revisar los registros y separar las entradas del valor que se quiere predecir. La Tabla~\ref{tab:bd} presenta la estructura propuesta, con las nueve variables definidas en el planteamiento del problema.
+
+\begin{table}[H]
+\caption{\textit{Estructura propuesta para la base de datos}}
+\label{tab:bd}
+\footnotesize
+\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight}Xll@{}}
+\toprule
+\textbf{Variable} & \textbf{Descripción} & \textbf{Unidad} & \textbf{Uso} \\
+\midrule
+Fecha & Día del registro & -- & Índice \\
+$T_{max}$ & Temperatura máxima & $^{\circ}$C & Entrada (clima) \\
+$T_{min}$ & Temperatura mínima & $^{\circ}$C & Entrada (clima) \\
+$RH$ & Humedad relativa & \% & Entrada (clima) \\
+$WS$ & Velocidad del viento & m\,s$^{-1}$ & Entrada (clima) \\
+$P$ & Precipitación & mm & Entrada (clima) \\
+$K_{cb}$ & Coeficiente basal del cultivo & -- & Entrada (cultivo) \\
+$K_e$ & Coeficiente de evaporación del suelo & -- & Entrada (suelo) \\
+$F_w$ & Fracción de superficie mojada & -- & Entrada (suelo) \\
+$F_{ew}$ & Fracción de superficie mojada y expuesta & -- & Entrada (suelo) \\
+$IWR$ & Necesidad de agua de riego & mm\,día$^{-1}$ & Objetivo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+El IWR de cada día puede calcularse con un balance hídrico y usarse después como valor de referencia para el entrenamiento. Así lo hicieron Nasir et al. \cite{nasir2025} en arroz, a partir de la ETo de Penman-Monteith.
+
+\subsection{Preprocesamiento de los datos}
+
+El preprocesamiento es la limpieza y transformación de los datos antes de entrenar. Con él se corrigen los valores faltantes o atípicos y se llevan las variables a una misma escala, para que una no domine a las demás solo por el tamaño de sus números \cite{chang2025}. Una opción frecuente es la normalización mínimo-máximo:
+
+\begin{equation}
+x' = \frac{x - x_{min}}{x_{max} - x_{min}}
+\label{eq:minmax}
+\end{equation}
+
+\noindent donde $x_{min}$ y $x_{max}$ se obtienen solo del conjunto de entrenamiento. Si se calcularan con todos los datos, el modelo recibiría información del periodo de prueba.
+
+Yan et al. \cite{yan2024} usaron otra alternativa, la normalización por puntuación $z$. Este paso es importante en SVR y LSTM. RF y XGBoost, al estar basados en árboles, casi no dependen de la escala.
+
+\subsection{División de los datos}
+
+Dividir los datos consiste en reservar una parte que el modelo no ve durante el entrenamiento, con la que luego se comprueba si aprendió o solo memorizó. Mokhtar et al. \cite{mokhtar2023} destinaron el 75\,\% al entrenamiento y el 25\,\% a la prueba.
+
+En series de tiempo conviene respetar el orden de las fechas. Hamdaoui et al. \cite{hamdaoui2026} entrenaron con los años 2001 a 2018 y probaron con 2019 a 2025, para que el modelo no conociera de antemano datos del futuro. Si los registros locales resultan pocos, queda la opción de la transferencia de aprendizaje, que aprovecha un modelo ya entrenado con otros datos \cite{blessy2023}.
+
+\subsection{Escenarios de entrada}
+
+Un escenario de entrada es una combinación concreta de variables. Al entrenar el mismo modelo con varios escenarios se ve cuánto aporta cada variable y cuáles se pueden dejar de medir. Mokhtar et al. \cite{mokhtar2023} compararon ocho en vainita, con diez variables de clima, cultivo y suelo. El que incluía solo clima fue el más débil para la mayoría de los modelos.
+
+Para el rábano se plantean también ocho escenarios, adaptados de ese estudio a las nueve variables de esta investigación. La Tabla~\ref{tab:escenarios} muestra las combinaciones, que van desde dos variables climáticas hasta el conjunto completo.
+
+\begin{table}[H]
+\caption{\textit{Escenarios de entrada propuestos}}
+\label{tab:escenarios}
+\footnotesize
+\setstretch{1.15}
+\begin{tabularx}{\linewidth}{@{}l>{\RaggedRight}X>{\RaggedRight\arraybackslash}X@{}}
+\toprule
+\textbf{Escenario} & \textbf{Variables} & \textbf{Qué permite evaluar} \\
+\midrule
+S1 & $T_{max}$, $T_{min}$, $K_{cb}$, $K_e$ & Temperatura con datos de cultivo y suelo \\
+S2 & $T_{max}$, $T_{min}$, $RH$, $K_{cb}$, $K_e$ & Aporte de la humedad relativa a S1 \\
+S3 & $T_{max}$, $T_{min}$, $WS$, $K_{cb}$ & Temperatura y viento con el cultivo \\
+S4 & $RH$, $WS$, $K_{cb}$, $K_e$ & Predicción sin temperatura \\
+S5 & $RH$, $WS$ & Datos climáticos mínimos \\
+S6 & $T_{max}$, $T_{min}$, $RH$, $WS$, $P$ & Solo variables del clima \\
+S7 & $K_{cb}$, $K_e$, $F_w$, $F_{ew}$ & Solo variables de cultivo y suelo \\
+S8 & Las nueve variables & Conjunto completo \\
+\bottomrule
+\end{tabularx}
+
+\vspace{2pt}
+\textit{Nota.} Adaptado de Mokhtar et al. \cite{mokhtar2023}. No se incluye la profundidad de raíces, que en ese estudio era la décima variable.
+\end{table}
+
+\subsection{Métricas de evaluación}
+
+Las métricas de evaluación miden la distancia entre lo que predice el modelo y el valor de referencia, y con ellas se comparan los modelos y los escenarios bajo un mismo criterio. En esta investigación se utilizan cuatro: el coeficiente de determinación ($R^2$), la raíz del error cuadrático medio (RMSE), el error absoluto medio (MAE) y la eficiencia de Nash-Sutcliffe (NSE) \cite{chang2025,mokhtar2023}.
+
+El $R^2$ indica qué tan bien siguen las predicciones la variación de los valores de referencia. Va de 0 a 1:
+
+\begin{equation}
+R^2 = \frac{\left[\sum_{i=1}^{n}(y_i - \bar{y})(\hat{y}_i - \bar{\hat{y}})\right]^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2\;\sum_{i=1}^{n}(\hat{y}_i - \bar{\hat{y}})^2}
+\label{eq:r2}
+\end{equation}
+
+El RMSE y el MAE miden el tamaño del error en mm\,día$^{-1}$, la misma unidad del IWR. El primero castiga más los errores grandes y el segundo los promedia por igual:
+
+\begin{equation}
+RMSE = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}
+\label{eq:rmse}
+\end{equation}
+
+\begin{equation}
+MAE = \frac{1}{n}\sum_{i=1}^{n}\left|y_i - \hat{y}_i\right|
+\label{eq:mae}
+\end{equation}
+
+El NSE compara el error del modelo con el que se tendría al usar siempre el promedio. Un valor de 1 es un ajuste perfecto, y uno menor que 0 significa que el promedio predice mejor que el modelo:
+
+\begin{equation}
+NSE = 1 - \frac{\sum_{i=1}^{n}(y_i - \hat{y}_i)^2}{\sum_{i=1}^{n}(y_i - \bar{y})^2}
+\label{eq:nse}
+\end{equation}
+
+\noindent donde $y_i$ es el valor de referencia, $\hat{y}_i$ el valor predicho, $\bar{y}$ y $\bar{\hat{y}}$ sus promedios, y $n$ el número de registros. Conviene leer las cuatro en conjunto: un modelo puede tener un $R^2$ alto y aun así predecir siempre por encima o por debajo del valor real, algo que el NSE y el RMSE sí detectan.

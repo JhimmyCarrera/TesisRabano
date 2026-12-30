@@ -1,0 +1,120 @@
+% !TEX root = ../../tesis.tex
+% ----------------------------------------------------------
+% CAPÍTULO I: INTRODUCCIÓN
+% Contenido tomado del anteproyecto aprobado (Anexo I), en pasado.
+% Las líneas "REVISAR AL FINAL" señalan frases que dependen de
+% trabajo o resultados que deben confirmarse antes de entregar.
+% ----------------------------------------------------------
+
+\section{Planteamiento del Problema}
+\label{sec:problema}
+
+El sector agrícola es el mayor consumidor de recursos hídricos en el planeta, y representa entre el 70\,\% y el 85\,\% del uso total de agua dulce en diversas regiones vulnerables. Frente a los efectos del cambio climático y la creciente escasez hídrica, la determinación precisa de la cantidad y el momento oportuno de aplicación del riego, conocida como Necesidades de Agua de Riego (IWR, por sus siglas en inglés), se ha convertido en un desafío crítico para garantizar la seguridad alimentaria y la sostenibilidad ambiental. Convencionalmente, la estimación del IWR requiere calcular la evapotranspiración de referencia (ETo) mediante la ecuación estándar de Penman-Monteith (FAO-56) \cite{mokhtar2023}, la cual exige un registro diario completo de parámetros meteorológicos como temperatura máxima ($T_{max}$), temperatura mínima ($T_{min}$), humedad relativa ($RH$), velocidad del viento ($WS$) y radiación solar.
+
+La agricultura en países en desarrollo como el Ecuador enfrenta una severa limitación técnica: la escasez e irregular distribución geográfica de estaciones meteorológicas equipadas. Esta falta de infraestructura agrometeorológica local impide obtener la totalidad de variables requeridas por las ecuaciones empíricas tradicionales, lo que dificulta una planificación hídrica rigurosa en el territorio \cite{nasir2025}.
+
+La producción de hortalizas constituye uno de los pilares de la economía agrícola de los pequeños y medianos productores. Entre estos cultivos destaca el rábano (\textit{Raphanus sativus} L.), una especie de ciclo vegetativo ultracorto (20 a 30 días) caracterizada por una alta sensibilidad a las variaciones del balance hídrico en el suelo. En las zonas agrícolas de Imbabura, la toma de decisiones sobre el volumen y la frecuencia de riego se realiza de manera empírica, con calendarios fijos o estimaciones visuales que no consideran la demanda real de evapotranspiración del cultivo en tiempo real \cite{mohammed2023}.
+
+Las causas principales que originan esta problemática son:
+
+\begin{enumerate}[label=\arabic*.]
+\item La ausencia o insuficiencia de redes meteorológicas completas en los valles agrícolas de Imbabura, lo que restringe la disponibilidad de datos de velocidad del viento, radiación o humedad.
+\item La complejidad matemática y la rigidez de las fórmulas empíricas tradicionales, que no permiten estimaciones confiables cuando existen datos faltantes.
+\item La falta de herramientas tecnológicas de decisión accesibles y adaptadas a cultivos de rotación rápida como el rábano.
+\end{enumerate}
+
+Las consecuencias directas de un manejo inadecuado del riego en el cultivo de rábano en Imbabura son:
+
+\begin{itemize}
+\item \textbf{Efectos del exceso de agua (sobrerriego):} lixiviación de nutrientes, asfixia radicular, desarrollo de enfermedades fitopatológicas fúngicas y pérdida de agua por escorrentía o percolación profunda.
+\item \textbf{Efectos del déficit hídrico (estrés hídrico):} restricción severa en el engrosamiento de la raíz tuberosa, rajado de la epidermis, incremento del sabor picante y aceleración del fenómeno de ahuecamiento o esponjamiento radicular (\textit{pithiness}), lo que reduce drásticamente el rendimiento y el valor comercial del rábano en los mercados locales.
+\end{itemize}
+
+Para capturar la dinámica hídrica del sistema suelo-planta-atmósfera de manera integral, el análisis del proceso involucró la interacción de tres grupos de variables:
+
+\begin{itemize}
+\item \textbf{Variables meteorológicas:} temperatura máxima ($T_{max}$), temperatura mínima ($T_{min}$), humedad relativa ($RH$), velocidad del viento ($WS$) y precipitación ($P$).
+\item \textbf{Variables del cultivo (\textit{Raphanus sativus} L.):} coeficiente basal del cultivo ($K_{cb}$).
+\item \textbf{Variables del suelo:} coeficiente de evaporación del suelo ($K_e$), fracción de superficie mojada ($F_w$) y fracción de superficie mojada y expuesta ($F_{ew}$).
+\end{itemize}
+
+En la Figura~\ref{fig:flujo} se ilustra el flujo de trabajo, dividido en tres etapas fundamentales: primero, la recopilación de conjuntos de datos climáticos, de suelo y del cultivo de rábano; segundo, la aplicación de diversos modelos de aprendizaje automático evaluados bajo diferentes escenarios de entrada, entrenamiento y prueba; y tercero, el análisis de los resultados para determinar el escenario y el modelo óptimo en la estimación precisa de las necesidades de agua de riego (IWR) \cite{mohammed2023}.
+
+\begin{figure}[H]
+\centering
+\caption{\textit{Diagrama de flujo de la metodología para la estimación de las necesidades de agua de riego (IWR) en el cultivo de rábano mediante modelos de aprendizaje automático}}
+\label{fig:flujo}
+\includegraphics[width=0.78\linewidth]{TESIS/CAPITULO-01/flujo_metodologia.png}
+\end{figure}
+
+
+\section{Objetivos}
+\label{sec:objetivos}
+
+\subsection{Objetivo general}
+
+Predecir las necesidades de agua de riego para el cultivo de rábano (\textit{Raphanus sativus} L.) mediante modelos de algoritmos de aprendizaje automático.
+
+\subsection{Objetivos específicos}
+
+\begin{itemize}
+\item Realizar una revisión de literatura sobre modelos de aprendizaje automático y parámetros agrometeorológicos (clima, cultivo y suelo) para la estructuración de la base de datos y diseño de los escenarios de entrada.
+\item Desarrollar los modelos de algoritmos de aprendizaje automático para la predicción de las necesidades de agua de riego en el cultivo de rábano (\textit{Raphanus sativus} L.) mediante la metodología de evaluación por escenarios.
+\item Evaluar los resultados predictivos de los modelos desarrollados mediante métricas estadísticas de error ($R^2$, RMSE, MAE y NSE) para determinar la combinación de variables y el algoritmo de mayor precisión.
+\end{itemize}
+
+
+\section{Alcance y Delimitación}
+\label{sec:alcance}
+
+El presente trabajo comprendió el desarrollo y la evaluación de un modelo computacional predictivo para la estimación de las necesidades de agua de riego (IWR) en el cultivo de rábano (\textit{Raphanus sativus} L.).
+
+El proyecto inició con una revisión de literatura relacionada con algoritmos de aprendizaje automático (\textit{Machine Learning} y \textit{Deep Learning}), evapotranspiración de referencia (estándar FAO-56), requerimientos hídricos agrícolas y parámetros fenológicos del rábano, con la finalidad de establecer los fundamentos teóricos y metodológicos necesarios para la solución.
+
+% REVISAR AL FINAL: confirmar que se entrenaron estos modelos y escenarios.
+A partir de los datos agrometeorológicos, de suelo y del cultivo recopilados, se desarrollaron y entrenaron algoritmos de regresión supervisada, evaluados mediante una metodología de escenarios de combinación de variables de entrada, desde escenarios climáticos reducidos hasta combinaciones multivariables. El sistema permitió procesar diferentes niveles de disponibilidad de datos para predecir la demanda hídrica diaria y óptima del cultivo.
+
+% REVISAR AL FINAL: confirmar con los resultados del Capítulo IV.
+Finalmente, se evaluaron los modelos mediante un análisis estadístico cuantitativo con métricas de error y ajuste ($R^2$, RMSE, MAE y NSE), lo que permitió identificar la combinación de variables de entrada más eficiente y la arquitectura algorítmica de mayor precisión predictiva.
+
+El alcance del proyecto se limitó exclusivamente al diseño, la estructuración de datos, el entrenamiento computacional y la evaluación estadística de los modelos predictivos en un entorno de simulación (MATLAB) \cite{mathworks2024}. Por lo tanto, no contempló:
+
+\begin{itemize}
+\item La puesta en producción ni la implementación física de sistemas automatizados de riego en campo (\textit{hardware} IoT, sensores en tiempo real, electroválvulas o actuadores).
+\item El desarrollo de interfaces de usuario finales (aplicaciones móviles o plataformas web).
+\item La instalación o el despliegue de redes de estaciones agrometeorológicas físicas.
+\item Análisis económicos de factibilidad, optimización comercial de cosecha o evaluación financiera de producción agrícola a gran escala.
+\end{itemize}
+
+
+\section{Justificación}
+\label{sec:justificacion}
+
+La selección de este tema de investigación respondió a la urgente necesidad de abordar la ineficiencia hídrica agrícola en valles interandinos como los de la provincia de Imbabura (Ecuador), combinada con la baja disponibilidad de infraestructura agrometeorológica local. El sector agrícola es el mayor usuario de agua dulce a nivel global; sin embargo, el cálculo de las Necesidades de Agua de Riego (IWR) mediante la ecuación estándar FAO-56 Penman-Monteith exige un número elevado de variables meteorológicas diarias (temperatura, humedad, velocidad del viento y radiación) que raras veces se registran de forma completa en estaciones rurales \cite{alharbi2024}.
+
+En la provincia de Imbabura, el cultivo de rábano (\textit{Raphanus sativus} L.) posee un rol estratégico para la economía de los pequeños y medianos agricultores debido a su ciclo de rotación ultracorto (20 a 30 días). No obstante, la toma de decisiones sobre el riego se realiza mayoritariamente de forma empírica. La implementación de modelos de aprendizaje automático (\textit{Machine Learning}) e inteligencia artificial permite superar la barrera de la escasez de datos climáticos, al ofrecer estimaciones precisas a partir de escenarios con variables reducidas \cite{mokhtar2023,ahmed2024}.
+
+% REVISAR AL FINAL: confirmar con los resultados del Capítulo IV.
+El trabajo aportó una metodología computacional basada en algoritmos de regresión para predecir las necesidades hídricas del rábano a partir de escenarios de datos climáticos incompletos \cite{mohammed2023}.
+
+Los beneficiarios directos son los pequeños y medianos productores agrícolas de Imbabura y las Juntas de Agua de Riego locales. Asimismo, se benefician técnicos agrícolas, ingenieros de software, investigadores y organismos de gestión hídrica gubernamentales.
+
+La investigación atendió el problema concreto del manejo inadecuado del riego en rábano. En el extremo del exceso de agua, una estimación adecuada ayuda a evitar la extracción, disolución y separación de nutrientes, la asfixia radicular y las enfermedades fúngicas. En el extremo del déficit hídrico, ayuda a evitar el rajado de la piel y el fenómeno de ahuecamiento o esponjamiento radicular (\textit{pithiness}), con lo que se preservan la calidad sensorial y el valor comercial de la raíz tuberosa en el mercado.
+
+% REVISAR AL FINAL: si se obtuvo R2 > 0,90, escribirlo aquí como resultado.
+Desde la perspectiva de la ingeniería, se aportó una evaluación comparativa de sensibilidad por escenarios de entrada, orientada a comprobar si es posible lograr coeficientes de determinación elevados ($R^2 > 0{,}90$) en la predicción del IWR sin contar con sensores meteorológicos costosos \cite{belarbi2025}.
+
+% REVISAR AL FINAL: confirmar que las tablas de láminas de riego se elaboraron.
+Se generaron tablas de recomendación de láminas de riego ajustadas a las fases fenológicas reales del rábano en la provincia de Imbabura, que sirven como guía práctica para la programación eficiente de los turnos de riego.
+
+En el ámbito académico, el trabajo fortalece las líneas de investigación universitarias en el área de la ingeniería, la ciencia de datos y la agricultura de precisión. Muestra la aplicación de modelos de inteligencia artificial a problemáticas agrícolas regionales y sienta un precedente metodológico para la transferencia de conocimiento entre la universidad y el sector productivo.
+
+En el ámbito investigativo, se aportó un marco metodológico replicable de evaluación por escenarios de entrada para la predicción del IWR. Este enfoque puede ser adaptado a otros cultivos hortícolas de ciclo corto y a diversas zonas climáticas con escasez de datos meteorológicos, lo que abre nuevas oportunidades para publicaciones científicas de impacto \cite{ahmed2024}.
+
+En el ámbito social, el trabajo contribuye a la equidad y la seguridad alimentaria de las familias agricultoras en Imbabura. Al optimizar el uso del agua, se reduce la vulnerabilidad de las comunidades rurales frente a periodos de sequía causados por el cambio climático y se promueve el desarrollo sustentable de la agricultura familiar campesina.
+
+En el ámbito económico, representa una oportunidad de reducción de costos operativos para los productores, al optimizar la energía empleada en sistemas de bombeo, reducir el uso de fertilizantes que se pierden por lixiviación y minimizar las pérdidas financieras provocadas por el rechazo de rábanos de baja calidad por ahuecamiento.
+
+En el ámbito político y de gobernanza hídrica, proporciona insumos científicos e imparciales para que las autoridades de gestión hídrica y los gobiernos autónomos descentralizados (GAD) de Imbabura puedan diseñar políticas públicas de conservación del agua, regulación de concesiones de riego y planes comunitarios de gestión de cuencas hidrográficas.
+
+Finalmente, en el ámbito educativo, sirve como recurso didáctico y caso de estudio práctico para estudiantes de ingeniería agrícola, mecatrónica y sistemas, al ilustrar cómo la integración de la ciencia de datos y la agronomía puede resolver problemas reales de la sociedad.
